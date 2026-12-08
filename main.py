@@ -4,6 +4,35 @@ to /output/entry.txt. No network access needed."""
 
 import os
 
+MAX_ENTRY_CHARS = 600
+
+
+def output_dir() -> str:
+    """Output directory, overridable via MAKEFUN_OUTPUT_DIR (default /output)."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
+
+def validate_text(text: str) -> None:
+    """Entry text must be non-empty and fit the 600-char entry limit."""
+    if not 1 <= len(text) <= MAX_ENTRY_CHARS:
+        raise ValueError(
+            f"entry text must be 1-{MAX_ENTRY_CHARS} chars, got {len(text)}"
+        )
+
+
+def write_entry(text: str, directory: str) -> str:
+    """Write the entry text to <directory>/entry.txt; returns the path."""
+    validate_text(text)
+    try:
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(directory, "entry.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError as exc:
+        raise SystemExit(f"failed to write entry: {exc}") from exc
+    return path
+
+
 TEXT = (
     "1) 06:00 UTC cron pulls CoinGecko SOL price, Helius on-chain activity, "
     "Birdeye DEX volume, Santiment sentiment. "
@@ -18,9 +47,7 @@ TEXT = (
 
 
 def main() -> None:
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(TEXT)
+    write_entry(TEXT, output_dir())
 
 
 if __name__ == "__main__":
